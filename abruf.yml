@@ -1,0 +1,26 @@
+name: Täglicher Abruf
+
+on:
+  schedule:
+    - cron: "30 8 * * *"   # täglich 08:30 UTC, dann ist der 00-UTC-Lauf verfügbar
+  workflow_dispatch:        # manuell startbar zum Testen
+
+permissions:
+  contents: write           # erlaubt dem Workflow, die CSVs ins Repo zu pushen
+
+jobs:
+  abruf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python openmeteo_daten.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daten/
+          git commit -m "Daten $(date -u +%F)" || echo "Keine neuen Daten"
+          git push
